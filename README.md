@@ -1,0 +1,103 @@
+# Groww Mutual Fund Pulse
+
+An n8n workflow that turns public Groww mutual fund reviews into a **weekly product pulse** for the product team and a **facts-only fee explainer** for the support team. It saves both to Google Docs and a Gmail draft **only after a human approves**.
+
+NextLeap PM programme, Milestone 5. Independent student project, not affiliated with Groww or any AMC.
+
+---
+
+## What it does
+
+```
+Manual Trigger
+ → Google Sheets: read 167 mutual fund reviews
+ → Prep (number reviews, weekly counts)
+ → Gemini: themes (max 5), 3 quotes, fee confusion
+ → Check insights (quotes word-for-word, counts recounted)
+ → Gemini: pulse text + explainer bullets (only 7 verified facts allowed)
+ → Check outputs (≤250 words, ≤6 bullets, 2 approved links, "Last checked")
+ → If checks fail → log and stop
+ → APPROVAL FORM (workflow pauses here)
+ → If approved → append to Google Doc → create Gmail draft (not sent) → log
+   If rejected → log and stop
+```
+
+Every run writes events to a **Run Log** sheet: run_id, time, event, checks, approval decision and outcome.
+
+## Data
+
+- Public reviews, Mon 21 Sep – Sun 13 Dec 2026 (12 full weeks).
+- Pulled 10,650 Google Play + 211 App Store = **10,861 reviews**.
+- Kept **167 mutual fund reviews** (6+ words, no reviewer names). File: `data/groww_mutual_fund_reviews.csv`, sample: `data/reviews_sample.csv`.
+
+## Fee issue identified from the reviews
+
+**SIP failure / bounce charges.**
+- Gemini picked it in every run (each time citing 2 reviews); in the first run these were exactly the 2 reviews a manual search had found: one user was charged "300 per mf" when SIPs failed for low balance; another had "₹500" cut after an SIP auto-pay, while saying they had balance.
+- Users connect the charge to the app. Fund houses don't charge it; banks may (facts below).
+- **Honest limit:** direct evidence is small (2 reviews of 167). It is still the clearest mutual fund fee confusion in the data; "exit load" (the brief's example) appears in **0 of 10,861** reviews.
+
+## Where the approval happens
+
+The **Approval Form** node (n8n Wait node, "On Form Submitted"). The workflow pauses and shows the full pulse and explainer. Nothing is written to Docs or Gmail until you choose **Approve**. Choosing **Reject** stops the run and logs it.
+
+**About "MCP":** the brief allows "a tool like Zapier or Make" with an approval step. n8n plays that role: the Google Docs and Gmail nodes are the tool calls, and the form is the approval gate.
+
+## How to run
+
+1. Install and start n8n (`n8n` in a terminal), open http://localhost:5678.
+2. Import `n8n/Groww Mutual Fund Pulse.json` (Workflows → Import from file).
+3. Connect credentials: Google Sheets, Google Docs, Gmail, Google Gemini (free API key).
+4. Upload `data/groww_mutual_fund_reviews.csv` to Google Sheets; add a tab named `Run Log` with the headers in `docs/PRD.md` section 5a.
+5. Point the Sheets, Docs and Gmail nodes at your own sheet, doc and email (the Gmail node's To address is `you@example.com` in the export).
+6. Click **Execute workflow**, open the form link, choose **Approve**.
+7. Allow pop-ups for localhost:5678 so the form opens by itself.
+
+## Safeguards
+
+| Risk | Safeguard |
+|---|---|
+| AI invents a quote | Every quote is checked word-for-word against the review text |
+| AI inflates theme sizes | Counts are recomputed from the review numbers |
+| AI invents fee rules | Explainer may use only 7 facts verified on official AMC pages |
+| AI writes wrong links | AI writes no links; the workflow adds the 2 approved URLs |
+| Over-limit output | Code checks ≤250 words and ≤6 bullets |
+| Gemini overloaded | Auto-retry: 3 tries, 5 s apart |
+| Unapproved action | Nothing is written before the approval form |
+
+## Results
+
+- Pulse: 225 words, 3 themes, 3 verified quotes, 3 action ideas (`docs/weekly_pulse.md`, final run #75).
+- Doc entry: `docs/doc_entry_snippet.txt`; email draft text: `docs/email_draft.txt`; screenshots in `screenshots/`.
+- Explainer: 6 bullets covering who charges, the 3-failure rule, what to check, and "ask your bank if you had balance".
+- Run Log shows both paths tested: Approve → doc + draft; Reject → stopped.
+
+## Known limits
+
+- **Themes vary between runs** even at temperature 0 (top theme across 3 approved runs: SIP mandate bugs, feature requests, missing features/portfolio tools). The fee issue (SIP failure penalty) was the same in all 3 runs.
+- Fee evidence is small (2 reviews).
+- Reviews are a one-time public snapshot, not live data.
+- Runs on a laptop; no hosted link.
+
+## Future improvements
+
+- Send the approval link by email or Telegram instead of opening it in the browser.
+- Schedule a weekly run with fresh reviews.
+- Run the theme step twice and keep only themes that appear both times.
+
+## Files
+
+| File | What |
+|---|---|
+| `n8n/Groww Mutual Fund Pulse.json` | The workflow |
+| `n8n/*.js`, `n8n/prompt_*.txt` | Code nodes and prompts, readable |
+| `docs/weekly_pulse.md` | Weekly pulse + fee explainer |
+| `docs/doc_entry_snippet.txt` | The appended Google Doc entry |
+| `docs/email_draft.txt` | The Gmail draft text |
+| `screenshots/` | Form, workflow run, Doc, Gmail draft, Run Log |
+| `docs/sources.md` | 4 sources |
+| `docs/PRD.md` | Requirements and design |
+| `dashboard/index.html` | Results dashboard (iPhone-style glass UI) built from run #75 |
+| `data/` | Reviews CSV + sample |
+
+**Stack (₹0):** n8n (self-hosted) · Gemini 3.5 Flash (free tier) · Google Sheets, Docs, Gmail.

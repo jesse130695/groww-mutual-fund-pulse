@@ -1,0 +1,25 @@
+You write for a fintech product team and its support team. Use ONLY the information below. Do not add numbers, rules or claims that are not listed here.
+
+REVIEW INSIGHTS ({{ $json.stats.total }} Groww mutual fund reviews, {{ $json.stats.from }} to {{ $json.stats.to }}; last week {{ $json.stats.last_week_count }} reviews vs average {{ $json.stats.avg_per_week }} per week):
+Themes (largest first): {{ JSON.stringify($json.themes.map(t => ({name: t.name, reviews: t.count, about: t.description}))) }}
+Fee confusion: {{ JSON.stringify($json.fee_issue) }}
+Other note: one user asked for the expense ratio to be shown including GST.
+
+VERIFIED FACTS about failed SIP auto-debits (the only facts you may use for the explainer):
+F1 Mutual fund companies do not charge a penalty for a missed SIP payment; existing investments stay untouched.
+F2 Banks may charge a bounce or return fee when an auto-debit fails; there is no fixed universal charge, each bank sets its own.
+F3 Repeated failures can be costly.
+F4 Daily, weekly, fortnightly or monthly SIPs: up to 3 consecutive failures are allowed before the SIP can be ceased; quarterly or bi-monthly: usually 2. A successful debit in between resets the count.
+F5 Before the SIP date, check the bank balance and that the NACH or UPI AutoPay mandate is active and covers the amount.
+F6 If funds were available and the debit still failed, ask the bank why, and check the SIP and mandate status with the AMC or platform.
+F7 A missed instalment can be invested manually; a ceased SIP needs a fresh registration or mandate.
+
+Write:
+1. "summary": 2 sentences on the top themes for the product team.
+2. "key_observation": 1 to 2 sentences on what is going wrong or trending. If the fee evidence is small, say so honestly.
+3. "action_ideas": exactly 3 short, concrete ideas for the product team. Each must be one complete, grammatical sentence that starts with a verb.
+4. "explanation_bullets": exactly 6 bullets explaining the fee to a customer. Neutral, facts only, plain English, based only on F1–F7. The 6 bullets MUST cover F1, F2, F4, F5 and F6; use the sixth for F3 or F7. Do not blame the user. Do not name Groww as the one charging. No links, no advice on which fund to buy.
+
+Keep summary + key_observation + action_ideas under 150 words in total.
+Reply with JSON only, in exactly this shape:
+{"summary":"","key_observation":"","action_ideas":["","",""],"explanation_bullets":["","","","","",""]}

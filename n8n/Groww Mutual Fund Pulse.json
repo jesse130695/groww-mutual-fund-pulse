@@ -1,0 +1,672 @@
+{
+  "name": "Groww Mutual Fund Pulse",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12tvgfJ6s-QfjVRW95qfPy0HVfjSw-pW87FAlUeO1RN4",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Untitled",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        0
+      ],
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Prep\" — Run Once for All Items\n// Input: rows from Google Sheets (review_id, source, date, rating, app_version, text)\nconst rows = $input.all().map(i => i.json).filter(r => (r.text || '').trim());\nconst reviews = rows.map((r, idx) => ({\n  n: idx + 1,\n  id: String(r.review_id),\n  source: r.source,\n  date: String(r.date).slice(0, 10),\n  rating: Number(r.rating),\n  text: String(r.text).replace(/\\s+/g, ' ').trim(),\n}));\n\n// Weekly counts (Mon–Sun) and rating split\nconst monday = d => { const x = new Date(d + 'T00:00:00Z'); const k = (x.getUTCDay() + 6) % 7; x.setUTCDate(x.getUTCDate() - k); return x.toISOString().slice(0, 10); };\nconst weekly = {};\nreviews.forEach(r => { const w = monday(r.date); weekly[w] = (weekly[w] || 0) + 1; });\nconst weeks = Object.keys(weekly).sort();\nconst ratings = { low_1_3: reviews.filter(r => r.rating <= 3).length, high_4_5: reviews.filter(r => r.rating >= 4).length };\nconst dates = reviews.map(r => r.date).sort();\n\nconst reviewText = reviews.map(r => `[${r.n}] (${r.rating}★, ${r.source}, ${r.date}) ${r.text}`).join('\\n');\n\nreturn [{ json: {\n  reviews, reviewText,\n  stats: {\n    total: reviews.length,\n    from: dates[0], to: dates[dates.length - 1],\n    weeks: weeks.map(w => ({ week_of: w, count: weekly[w] })),\n    last_week_count: weekly[weeks[weeks.length - 1]],\n    avg_per_week: +(reviews.length / weeks.length).toFixed(1),\n    ratings,\n  },\n  run_date: new Date().toISOString().slice(0, 10),\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        0
+      ],
+      "name": "Prep"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You analyse app reviews for a product team. Below are {{ $json.stats.total }} public reviews of the Groww app's mutual fund features, numbered [1] to [{{ $json.stats.total }}], from {{ $json.stats.from }} to {{ $json.stats.to }}.\n\nTasks:\n1. Group the reviews into AT MOST 5 themes about problems or feedback. Put each review number into at most one theme. Reviews that are only general praise go into no theme.\n2. Pick exactly 3 user quotes that best show the main problems. Each quote must be copied WORD FOR WORD from one review (a sentence or part of a sentence, 6 to 30 words). Do not fix spelling. Prefer English quotes.\n3. Find the ONE fee or charge that users seem confused or wrong about. List the review numbers that show it. If no review shows fee confusion, set fee_issue to null.\n\nRules:\n- Use only the reviews below. Do not add facts.\n- Theme names: 2 to 5 plain words.\n- For \"what_users_think\", describe only what those reviews actually say. Do not overstate: if any of those reviewers says the charge is not from the app, reflect that (for example \"some users\").\n- Reply with JSON only, no other text, in exactly this shape:\n{\"themes\":[{\"name\":\"\",\"description\":\"one sentence\",\"review_numbers\":[1,2]}],\"quotes\":[{\"review_number\":1,\"quote\":\"\"}],\"fee_issue\":{\"name\":\"\",\"what_users_think\":\"one sentence\",\"review_numbers\":[1]}}\n\nReviews:\n{{ $json.reviewText }}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        -144
+      ],
+      "name": "Gemini Insights",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Check insights\" — Run Once for All Items\n// Reads Gemini #1 output from the previous node, and reviews from node \"Prep\".\nfunction findText(o) { // collect every string in the Gemini response, whatever its shape\n  if (typeof o === 'string') return o;\n  if (Array.isArray(o)) return o.map(findText).join('\\n');\n  if (o && typeof o === 'object') return Object.values(o).map(findText).join('\\n');\n  return '';\n}\nfunction parseJson(raw) {\n  const t = raw.replace(/```json|```/g, '');\n  const s = t.indexOf('{'), e = t.lastIndexOf('}');\n  if (s < 0 || e < s) throw new Error('Gemini #1 returned no JSON');\n  return JSON.parse(t.slice(s, e + 1));\n}\nconst prep = $('Prep').first().json;\nconst byN = Object.fromEntries(prep.reviews.map(r => [r.n, r]));\nconst out = parseJson(findText($input.first().json));\nconst problems = [];\nconst norm = s => String(s).toLowerCase().replace(/[^\\p{L}\\p{N}₹]+/gu, ' ').trim();\n\n// Themes: ≤5, valid unique numbers, counts recomputed\nconst used = new Set();\nlet themes = (out.themes || []).map(t => {\n  const nums = [...new Set((t.review_numbers || []).map(Number))].filter(n => byN[n] && !used.has(n));\n  nums.forEach(n => used.add(n));\n  return { name: String(t.name).trim(), description: String(t.description || '').trim(), review_numbers: nums, count: nums.length };\n}).filter(t => t.count > 0).sort((a, b) => b.count - a.count);\nif (themes.length > 5) { problems.push(`Gemini gave ${themes.length} themes; kept the 5 largest`); themes = themes.slice(0, 5); }\nif (themes.length < 3) problems.push('Fewer than 3 themes');\nconst top_themes = themes.slice(0, 3).map(t => ({ name: t.name, count: t.count }));\n\n// Quotes: exactly 3, word for word, from different reviews\nconst quotes = [];\nfor (const q of out.quotes || []) {\n  const r = byN[Number(q.review_number)];\n  if (!r) { problems.push(`Quote points to unknown review ${q.review_number}`); continue; }\n  if (!norm(r.text).includes(norm(q.quote))) { problems.push(`Quote not word-for-word in review ${r.n}: \"${q.quote}\"`); continue; }\n  if (quotes.some(x => x.review_number === r.n)) continue;\n  quotes.push({ review_number: r.n, quote: String(q.quote).trim(), rating: r.rating, source: r.source, date: r.date });\n}\nif (quotes.length !== 3) problems.push(`Need 3 verified quotes, got ${quotes.length}`);\n\n// Fee issue: must exist and point to real reviews\nlet fee = out.fee_issue;\nif (!fee) problems.push('No fee issue found');\nelse {\n  const nums = [...new Set((fee.review_numbers || []).map(Number))].filter(n => byN[n]);\n  if (!nums.length) problems.push('Fee issue has no valid review numbers');\n  fee = { name: String(fee.name).trim(), what_users_think: String(fee.what_users_think || '').trim(), review_numbers: nums, count: nums.length,\n          evidence: nums.map(n => byN[n].text.slice(0, 200)) };\n}\n\nreturn [{ json: { ok: problems.length === 0, problems, themes, top_themes, quotes, fee_issue: fee, stats: prep.stats, run_date: prep.run_date } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        -144
+      ],
+      "name": "Check insights"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You write for a fintech product team and its support team. Use ONLY the information below. Do not add numbers, rules or claims that are not listed here.\n\nREVIEW INSIGHTS ({{ $json.stats.total }} Groww mutual fund reviews, {{ $json.stats.from }} to {{ $json.stats.to }}; last week {{ $json.stats.last_week_count }} reviews vs average {{ $json.stats.avg_per_week }} per week):\nThemes (largest first): {{ JSON.stringify($json.themes.map(t => ({name: t.name, reviews: t.count, about: t.description}))) }}\nFee confusion: {{ JSON.stringify($json.fee_issue) }}\nOther note: one user asked for the expense ratio to be shown including GST.\n\nVERIFIED FACTS about failed SIP auto-debits (the only facts you may use for the explainer):\nF1 Mutual fund companies do not charge a penalty for a missed SIP payment; existing investments stay untouched.\nF2 Banks may charge a bounce or return fee when an auto-debit fails; there is no fixed universal charge, each bank sets its own.\nF3 Repeated failures can be costly.\nF4 Daily, weekly, fortnightly or monthly SIPs: up to 3 consecutive failures are allowed before the SIP can be ceased; quarterly or bi-monthly: usually 2. A successful debit in between resets the count.\nF5 Before the SIP date, check the bank balance and that the NACH or UPI AutoPay mandate is active and covers the amount.\nF6 If funds were available and the debit still failed, ask the bank why, and check the SIP and mandate status with the AMC or platform.\nF7 A missed instalment can be invested manually; a ceased SIP needs a fresh registration or mandate.\n\nWrite:\n1. \"summary\": 2 sentences on the top themes for the product team.\n2. \"key_observation\": 1 to 2 sentences on what is going wrong or trending. If the fee evidence is small, say so honestly.\n3. \"action_ideas\": exactly 3 short, concrete ideas for the product team. Each must be one complete, grammatical sentence that starts with a verb.\n4. \"explanation_bullets\": exactly 6 bullets explaining the fee to a customer. Neutral, facts only, plain English, based only on F1–F7. The 6 bullets MUST cover F1, F2, F4, F5 and F6; use the sixth for F3 or F7. Do not blame the user. Do not name Groww as the one charging. No links, no advice on which fund to buy.\n\nKeep summary + key_observation + action_ideas under 150 words in total.\nReply with JSON only, in exactly this shape:\n{\"summary\":\"\",\"key_observation\":\"\",\"action_ideas\":[\"\",\"\",\"\"],\"explanation_bullets\":[\"\",\"\",\"\",\"\",\"\",\"\"]}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        -144
+      ],
+      "name": "Gemini Outputs",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Check outputs\" — Run Once for All Items\n// Reads Gemini #2 output from the previous node, insights from node \"Check insights\".\nfunction findText(o){ if(typeof o==='string')return o; if(Array.isArray(o))return o.map(findText).join('\\n'); if(o&&typeof o==='object')return Object.values(o).map(findText).join('\\n'); return ''; }\nfunction parseJson(raw){ const t=raw.replace(/```json|```/g,''); const s=t.indexOf('{'),e=t.lastIndexOf('}'); if(s<0||e<s) throw new Error('Gemini #2 returned no JSON'); return JSON.parse(t.slice(s,e+1)); }\nconst ins = $('Check insights').first().json;\nconst g = parseJson(findText($input.first().json));\nconst problems = [...ins.problems];\nconst noLinks = s => String(s).replace(/\\(?\\s*(see|source|visit)?:?\\s*https?:\\/\\/\\S+\\)?/gi, '').replace(/\\s+/g, ' ').replace(/\\s+([.,;])/g, '$1').trim();\n\nconst SOURCES = [\n  { name: 'Kotak Mutual Fund: SIP installment failed', url: 'https://www.kotakmf.com/Information/blogs/why-did-sip-installment-failed' },\n  { name: 'Aditya Birla Sun Life Mutual Fund: SIP instalment failed', url: 'https://mutualfund.adityabirlacapital.com/blog/sip-instalment-failed-reasons-charges-what-to-do' },\n];\nconst LAST_CHECKED = '16 Dec 2026'; // date the two source pages were last read by a person\n\nconst actions = (g.action_ideas || []).map(noLinks).filter(Boolean);\nif (actions.length !== 3) problems.push(`Need 3 action ideas, got ${actions.length}`);\nlet bullets = (g.explanation_bullets || []).map(noLinks).filter(Boolean);\nif (bullets.length > 6) { problems.push(`Gemini gave ${bullets.length} bullets; kept 6`); bullets = bullets.slice(0, 6); }\nif (bullets.length < 3) problems.push('Too few explainer bullets');\nif (bullets.some(b => /\\bgroww\\b/i.test(b) && /charg/i.test(b))) problems.push('A bullet links Groww to the charge; check wording');\n\n// Weekly pulse, assembled in code so quotes stay word-for-word\nconst weekEnd = ins.stats.to;\nconst pulse = [\n  `Groww Mutual Funds: Weekly Product Pulse (week ending ${weekEnd})`,\n  `Based on ${ins.stats.total} public reviews, ${ins.stats.from} to ${ins.stats.to}.`,\n  '',\n  'Top themes',\n  ...ins.top_themes.map((t, i) => `${i + 1}. ${t.name} (${t.count} reviews)`),\n  noLinks(g.summary),\n  '',\n  'What users say',\n  ...ins.quotes.map(q => `- \"${q.quote}\" (${q.rating}★, ${q.source})`),\n  '',\n  'Key observation',\n  noLinks(g.key_observation),\n  '',\n  'Action ideas',\n  ...actions.map((a, i) => `${i + 1}. ${a}`),\n].join('\\n');\nconst words = pulse.split(/\\s+/).filter(Boolean).length;\nif (words > 250) problems.push(`Pulse is ${words} words (limit 250)`);\n\nconst explainer = [\n  `${ins.fee_issue ? ins.fee_issue.name : 'Fee'}: what it is`,\n  ...bullets.map(b => `- ${b}`),\n  '',\n  'Sources:',\n  ...SOURCES.map(s => `- ${s.name}: ${s.url}`),\n  `Last checked: ${LAST_CHECKED}`,\n].join('\\n');\n\nconst date = ins.run_date;\nconst docEntry = {\n  date,\n  top_themes: ins.top_themes.map(t => `${t.name} (${t.count})`),\n  weekly_pulse: pulse,\n  identified_fee_issue: ins.fee_issue ? `${ins.fee_issue.name}: ${ins.fee_issue.what_users_think} (${ins.fee_issue.count} reviews)` : 'none',\n  explanation_bullets: bullets,\n  source_links: SOURCES.map(s => s.url),\n};\nconst docText = [\n  `\\n==================== ${date} ====================`,\n  `date: ${docEntry.date}`,\n  `top_themes: ${docEntry.top_themes.join('; ')}`,\n  `identified_fee_issue: ${docEntry.identified_fee_issue}`,\n  'weekly_pulse:', pulse,\n  'explanation_bullets:', ...bullets.map(b => `- ${b}`),\n  'source_links:', ...docEntry.source_links.map(u => `- ${u}`),\n  `Last checked: ${LAST_CHECKED}`, '',\n].join('\\n');\n\nreturn [{ json: {\n  ok: problems.length === 0, problems, pulse_words: words,\n  pulse, explainer, docEntry, docText,\n  email_subject: `Weekly Product Pulse + Customer Clarification — ${date}`,\n  email_body: `Hi team,\\n\\n${pulse}\\n\\n----------------------------------------\\nReusable support snippet\\n\\n${explainer}\\n\\n(Draft created after approval. Not sent automatically.)`,\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        -144
+      ],
+      "name": "Check outputs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1376,
+        -144
+      ],
+      "name": "Checks passed?"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Approve Weekly Pulse + Fee Explainer",
+        "formDescription": "={{ $json.pulse }}\n\n----------------------------------------\nFEE EXPLAINER (support snippet)\n\n{{ $json.explainer }}\n\n----------------------------------------\nApprove to append this to the Google Doc and create a Gmail draft (not sent). Reject to stop.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        -272
+      ],
+      "name": "Approval Form"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.Decision }}",
+              "rightValue": "Approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1728,
+        -272
+      ],
+      "name": "Approved?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "https://docs.google.com/document/d/11DIlzwgDQziFFM_m-r3ck1aWkAHlQ0pwm5T9TEtG0CI/edit",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('Check outputs').first().json.docText }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        -400
+      ],
+      "name": "Append to Doc",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Check outputs').first().json.email_subject }}",
+        "message": "={{ $('Check outputs').first().json.email_body }}",
+        "options": {
+          "sendTo": "you@example.com"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2096,
+        -400
+      ],
+      "name": "Create Gmail Draft",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Log: draft_created\" — Run Once for All Items\n// Copy this node before each \"Run Log\" Google Sheets append. Change only EVENT.\nconst EVENT = 'draft_created'; // run_started | checks_failed | sent_for_approval | approved | rejected | doc_appended | draft_created\nconst get = (name) => { try { return $(name).first().json; } catch (e) { return {}; } };\nconst prep = get('Prep'), ins = get('Check insights'), outp = get('Check outputs'), form = get('Approval Form');\nconst now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });\nreturn [{ json: {\n  run_id: $execution.id,\n  run_time: now,\n  event: EVENT,\n  reviews_analysed: prep.stats ? prep.stats.total : '',\n  themes_found: ins.themes ? ins.themes.length : '',\n  fee_issue: ins.fee_issue ? ins.fee_issue.name : '',\n  checks_passed: outp.ok === undefined ? '' : (outp.ok ? 'yes' : 'no'),\n  problems: (outp.problems || ins.problems || []).join(' | '),\n  pulse_words: outp.pulse_words || '',\n  approval: form.Decision || '',\n  decided_at: form.submittedAt || (form.Decision ? now : ''),\n  outcome: { run_started:'started', checks_failed:'stopped before approval', sent_for_approval:'waiting for human', approved:'approved', rejected:'stopped by human', doc_appended:'doc updated', draft_created:'draft ready (not sent)' }[EVENT],\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        -400
+      ],
+      "name": "Log: draft_created"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Log: rejected\" — Run Once for All Items\n// Copy this node before each \"Run Log\" Google Sheets append. Change only EVENT.\nconst EVENT = 'rejected'; // run_started | checks_failed | sent_for_approval | approved | rejected | doc_appended | draft_created\nconst get = (name) => { try { return $(name).first().json; } catch (e) { return {}; } };\nconst prep = get('Prep'), ins = get('Check insights'), outp = get('Check outputs'), form = get('Approval Form');\nconst now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });\nreturn [{ json: {\n  run_id: $execution.id,\n  run_time: now,\n  event: EVENT,\n  reviews_analysed: prep.stats ? prep.stats.total : '',\n  themes_found: ins.themes ? ins.themes.length : '',\n  fee_issue: ins.fee_issue ? ins.fee_issue.name : '',\n  checks_passed: outp.ok === undefined ? '' : (outp.ok ? 'yes' : 'no'),\n  problems: (outp.problems || ins.problems || []).join(' | '),\n  pulse_words: outp.pulse_words || '',\n  approval: form.Decision || '',\n  decided_at: form.submittedAt || (form.Decision ? now : ''),\n  outcome: { run_started:'started', checks_failed:'stopped before approval', sent_for_approval:'waiting for human', approved:'approved', rejected:'stopped by human', doc_appended:'doc updated', draft_created:'draft ready (not sent)' }[EVENT],\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        -192
+      ],
+      "name": "Log: rejected"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node \"Log: checks_failed\" — Run Once for All Items\n// Copy this node before each \"Run Log\" Google Sheets append. Change only EVENT.\nconst EVENT = 'checks_failed'; // run_started | checks_failed | sent_for_approval | approved | rejected | doc_appended | draft_created\nconst get = (name) => { try { return $(name).first().json; } catch (e) { return {}; } };\nconst prep = get('Prep'), ins = get('Check insights'), outp = get('Check outputs'), form = get('Approval Form');\nconst now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });\nreturn [{ json: {\n  run_id: $execution.id,\n  run_time: now,\n  event: EVENT,\n  reviews_analysed: prep.stats ? prep.stats.total : '',\n  themes_found: ins.themes ? ins.themes.length : '',\n  fee_issue: ins.fee_issue ? ins.fee_issue.name : '',\n  checks_passed: outp.ok === undefined ? '' : (outp.ok ? 'yes' : 'no'),\n  problems: (outp.problems || ins.problems || []).join(' | '),\n  pulse_words: outp.pulse_words || '',\n  approval: form.Decision || '',\n  decided_at: form.submittedAt || (form.Decision ? now : ''),\n  outcome: { run_started:'started', checks_failed:'stopped before approval', sent_for_approval:'waiting for human', approved:'approved', rejected:'stopped by human', doc_appended:'doc updated', draft_created:'draft ready (not sent)' }[EVENT],\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        -48
+      ],
+      "name": "Log: checks_failed"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "12tvgfJ6s-QfjVRW95qfPy0HVfjSw-pW87FAlUeO1RN4",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Run Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "run_time",
+              "displayName": "run_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "event",
+              "displayName": "event",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reviews_analysed",
+              "displayName": "reviews_analysed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "themes_found",
+              "displayName": "themes_found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fee_issue",
+              "displayName": "fee_issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "checks_passed",
+              "displayName": "checks_passed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "problems",
+              "displayName": "problems",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pulse_words",
+              "displayName": "pulse_words",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "approval",
+              "displayName": "approval",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2464,
+        -224
+      ],
+      "name": "Write Run Log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Prep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep": {
+      "main": [
+        [
+          {
+            "node": "Gemini Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Insights": {
+      "main": [
+        [
+          {
+            "node": "Check insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check insights": {
+      "main": [
+        [
+          {
+            "node": "Gemini Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Outputs": {
+      "main": [
+        [
+          {
+            "node": "Check outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outputs": {
+      "main": [
+        [
+          {
+            "node": "Checks passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checks passed?": {
+      "main": [
+        [
+          {
+            "node": "Approval Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: checks_failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Form": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Append to Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Doc": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Log: draft_created",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: draft_created": {
+      "main": [
+        [
+          {
+            "node": "Write Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: rejected": {
+      "main": [
+        [
+          {
+            "node": "Write Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: checks_failed": {
+      "main": [
+        [
+          {
+            "node": "Write Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
