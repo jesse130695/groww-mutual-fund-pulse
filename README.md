@@ -2,6 +2,8 @@
 
 An n8n workflow that turns public Groww mutual fund reviews into a **weekly product pulse** for the product team and a **facts-only fee explainer** for the support team. It saves both to Google Docs and a Gmail draft **only after a human approves**.
 
+**Live dashboard:** https://groww-mutual-fund-pulse.vercel.app
+
 NextLeap PM programme, Milestone 5. Independent student project, not affiliated with Groww or any AMC.
 
 ---
