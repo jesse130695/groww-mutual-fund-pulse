@@ -8,6 +8,21 @@ NextLeap PM programme, Milestone 5. Independent student project, not affiliated 
 
 ---
 
+## NextLeap deliverables map
+
+| Brief asks for | Where it is |
+|---|---|
+| Working prototype link or ≤3-min demo video | Live dashboard: https://groww-mutual-fund-pulse.vercel.app · 30 s demo: `demo/Groww Mutual Fund Pulse demo.mp4` |
+| Weekly product pulse (MD/PDF/Doc) | `docs/weekly_pulse.md` (225 words, limit 250) |
+| Notes/Doc snippet showing appended entry | `docs/doc_entry_snippet.txt` + `screenshots/3a_doc_entry_appended.jpg` |
+| Email draft screenshot/text | `screenshots/4_gmail_draft.jpg` + `docs/email_draft.txt` |
+| Reviews CSV sample | `data/reviews_sample.csv` (full: `data/groww_mutual_fund_reviews.csv`) |
+| Source list (4–6 URLs) | `docs/sources.md` (4 URLs) |
+| README: how to run · where approval happens · fee issue | Sections below |
+| Max 5 themes · top 3 · 3 real quotes · 1 fee confusion | Checked in code (`n8n/2_check_insights.js`) |
+| ≤6 bullets · neutral · 2 official links · "Last checked" | Checked in code (`n8n/3_check_outputs.js`) |
+| Approval before any action; Doc append + email draft, no auto-send | Approval Form node → Google Docs → Gmail draft |
+
 ## What it does
 
 ```
