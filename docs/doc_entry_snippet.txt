@@ -1,39 +1,37 @@
-==================== 2026-12-20 ====================
-date: 2026-12-20
-top_themes: Missing features and portfolio tools (23); Portfolio tracking and calculation discrepancies (18); SIP execution and payment errors (14)
-identified_fee_issue: SIP autopay failure penalty: Users complain about being charged penalty fees when SIP auto-payments fail due to balance issues, though some acknowledge that the fee does not originate directly from Groww. (2 reviews)
+==================== 2026-12-23 ====================
+date: 2026-12-23
+top_themes: Feature Requests and Enhancements (25); Portfolio Tracking and Demat Discrepancies (21); SIP Autopay and Execution Issues (20)
+identified_fee_issue: SIP failure penalty: Some users blame Groww for charging penalty fees when an SIP payment fails, while others acknowledge that the charge comes from their bank rather than Groww. (2 reviews)
 weekly_pulse:
 Groww Mutual Funds: Weekly Product Pulse (week ending 2026-12-13)
 Based on 167 public reviews, 2026-09-21 to 2026-12-13.
 
 Top themes
-1. Missing features and portfolio tools (23 reviews)
-2. Portfolio tracking and calculation discrepancies (18 reviews)
-3. SIP execution and payment errors (14 reviews)
-Users most frequently request missing portfolio tools such as custom sub-portfolios, step-up SIPs, and family tracking. Additionally, there are significant complaints regarding delayed NAV updates, calculation discrepancies, and SIP auto-payment execution errors.
+1. Feature Requests and Enhancements (25 reviews)
+2. Portfolio Tracking and Demat Discrepancies (21 reviews)
+3. SIP Autopay and Execution Issues (20 reviews)
+The primary user feedback themes center on feature requests such as custom sub-portfolios and new SIP options, followed closely by portfolio tracking errors and SIP autopay issues. Further concerns relate to app technical glitches, customer support responsiveness, and withdrawal delays.
 
 What users say
 - "I requested a withdrawal 3 weeks ago, and while the app status says "Transaction Successful," the funds were never credited to my bank account." (1★, Google Play)
-- "It shows STP in mutual funds is not available for SoA funds and must be converted to demat." (1★, Google Play)
 - "I raised a serious discrepancy in my mutual fund holdings between Groww and CAMS/MF Central." (1★, App Store)
+- "Groww team, there is a critical bug while trying to skip sip on iPhone device." (3★, App Store)
 
 Key observation
-Technical glitches surrounding portfolio tracking and SIP payment failures drive the majority of user friction. Evidence regarding fee confusion is very small, appearing in only two reviews.
+Technical glitches during SIP auto-payments and delayed portfolio balance updates represent recurring user pain points. Evidence regarding SIP failure fee confusion is small, with only two reviews mentioning penalty charges.
 
 Action ideas
-1. Develop requested features such as custom sub-portfolios, step-up SIPs, and market cap breakdowns.
-2. Fix technical glitches causing NAV update delays, unit allocation lags, and mandate execution failures.
-3. Provide clear alerts to help users verify bank mandate status and available balances prior to debit dates.
+1. Clarify in the app interface that auto-debit failure fees are charged by banks rather than the investment platform.
+2. Develop requested feature enhancements, including step-up SIPs, custom sub-portfolios, and improved portfolio analytics.
+3. Resolve technical errors causing delayed NAV updates, inaccurate portfolio balances, and SIP autopay execution delays.
 explanation_bullets:
 - Mutual fund companies do not charge a penalty for a missed SIP payment, and existing investments stay untouched.
-- Banks may charge a bounce or return fee when an auto-debit fails, with each bank setting its own specific charge.
-- For daily, weekly, fortnightly, or monthly SIPs, up to 3 consecutive failures are allowed before the SIP can be ceased, while quarterly or bi-monthly SIPs usually allow 2, and a successful debit in between resets the count.
-- Before the SIP date, check the bank balance and ensure that the NACH or UPI AutoPay mandate is active and covers the amount.
-- If funds were available and the debit still failed, ask the bank why, and check the SIP and mandate status with the AMC or platform.
+- Banks may charge a bounce or return fee when an auto-debit fails, and each bank sets its own charge.
+- Up to 3 consecutive failures are allowed before daily, weekly, fortnightly, or monthly SIPs can be ceased (usually 2 for quarterly or bi-monthly), though a successful debit in between resets the count.
+- Before the SIP date, check that the bank balance is sufficient and that the NACH or UPI AutoPay mandate is active and covers the amount.
+- If funds were available and the debit still failed, ask the bank why, and check the SIP and mandate status with the mutual fund company or platform.
 - A missed instalment can be invested manually, whereas a ceased SIP requires a fresh registration or mandate.
 source_links:
 - https://www.kotakmf.com/Information/blogs/why-did-sip-installment-failed
 - https://mutualfund.adityabirlacapital.com/blog/sip-instalment-failed-reasons-charges-what-to-do
 Last checked: 16 Dec 2026
-
-

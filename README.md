@@ -13,7 +13,7 @@ NextLeap PM programme, Milestone 5. Independent student project, not affiliated 
 | Brief asks for | Where it is |
 |---|---|
 | Working prototype link or ≤3-min demo video | Live dashboard: https://groww-mutual-fund-pulse.vercel.app · 30 s demo: `demo/Groww Mutual Fund Pulse demo.mp4` |
-| Weekly product pulse (MD/PDF/Doc) | `docs/weekly_pulse.md` (225 words, limit 250) |
+| Weekly product pulse (MD/PDF/Doc) | `docs/weekly_pulse.md` (234 words, limit 250) |
 | Notes/Doc snippet showing appended entry | `docs/doc_entry_snippet.txt` + `screenshots/3a_doc_entry_appended.jpg` |
 | Email draft screenshot/text | `screenshots/4_gmail_draft.jpg` + `docs/email_draft.txt` |
 | Reviews CSV sample | `data/reviews_sample.csv` (full: `data/groww_mutual_fund_reviews.csv`) |
@@ -101,14 +101,14 @@ The **Approval Form** node (n8n Wait node, "On Form Submitted"). The workflow pa
 
 ## Results
 
-- Pulse: 225 words, 3 themes, 3 verified quotes, 3 action ideas (`docs/weekly_pulse.md`, final run #75).
-- Doc entry: `docs/doc_entry_snippet.txt`; email draft text: `docs/email_draft.txt`; screenshots in `screenshots/`.
+- Pulse: 234 words, 3 themes, 3 verified quotes, 3 action ideas (`docs/weekly_pulse.md`, final run #80, 23 Dec 2026, approved by me).
+- Doc entry: `docs/doc_entry_snippet.txt`; email draft text: `docs/email_draft.txt`; screenshots in `screenshots/` (form from run #80; Doc, Gmail and Run Log images from the earlier run #75, same steps).
 - Explainer: 6 bullets covering who charges, the 3-failure rule, what to check, and "ask your bank if you had balance".
 - Run Log shows both paths tested: Approve → doc + draft; Reject → stopped.
 
 ## Known limits
 
-- **Themes vary between runs** even at temperature 0 (top theme across 3 approved runs: SIP mandate bugs, feature requests, missing features/portfolio tools). The fee issue (SIP failure penalty) was the same in all 3 runs.
+- **Themes vary between runs** even at temperature 0 (top theme across 4 approved runs: SIP mandate bugs, feature requests, missing features/portfolio tools, feature requests). The fee issue (SIP failure penalty) was the same in all 4 runs.
 - Fee evidence is small (2 reviews).
 - Reviews are a one-time public snapshot, not live data.
 - Runs on a laptop; no hosted link.
@@ -133,7 +133,7 @@ The **Approval Form** node (n8n Wait node, "On Form Submitted"). The workflow pa
 | `docs/sources.md` | 4 sources |
 | `dashboard/SIP-Bounce-Charge-Explainer.pdf` | Customer PDF sent by the Telegram bot |
 | `docs/PRD.md` | Requirements and design |
-| `dashboard/index.html` | Results dashboard (iPhone-style glass UI) built from run #75 |
+| `dashboard/index.html` | Results dashboard (iPhone-style glass UI) built from run #80 |
 | `data/` | Reviews CSV + sample |
 
 **Stack (₹0):** n8n (self-hosted) · Gemini 3.5 Flash (free tier) · Google Sheets, Docs, Gmail · Telegram bot.

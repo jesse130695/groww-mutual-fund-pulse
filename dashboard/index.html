@@ -46,7 +46,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-behavior:smo
 @media(max-width:900px){.hero{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div class="wrap" id="overview">
-  <header class="top"><div class="brand"><span class="dot"></span>Groww Mutual Fund Pulse</div><span class="pill">Run #75 · approved 20 Dec 2026</span></header>
+  <header class="top"><div class="brand"><span class="dot"></span>Groww Mutual Fund Pulse</div><span class="pill">Run #80 · approved 23 Dec 2026</span></header>
   <section class="hero">
     <div>
       <h1>Users blame the app for a <b>bank's</b> SIP penalty. The pulse caught it.</h1>
@@ -54,7 +54,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-behavior:smo
       <div class="kpis">
         <div class="kpi glass"><strong>10,861</strong><span>reviews pulled</span></div>
         <div class="kpi glass"><strong>167</strong><span>about mutual funds</span></div>
-        <div class="kpi glass"><strong>3 / 3</strong><span>runs found the same fee</span></div>
+        <div class="kpi glass"><strong>4 / 4</strong><span>runs found the same fee</span></div>
         <div class="kpi glass"><strong>0</strong><span>mentions of exit load</span></div>
       </div>
     </div>
@@ -102,7 +102,7 @@ ol.acts{padding-left:20px;margin:8px 0 0}ol.acts li{margin:8px 0}
 </style>
 <div class="wrap sec" id="pulse">
   <h2>Weekly product pulse</h2>
-  <p class="sub">Week ending 13 Dec 2026 · 225 words (limit 250) · every quote checked word-for-word against the review it came from.</p>
+  <p class="sub">Week ending 13 Dec 2026 · 234 words (limit 250) · every quote checked word-for-word against the review it came from.</p>
   <div class="two">
     <div class="card glass">
       <h3>Top themes</h3>
@@ -117,7 +117,7 @@ ol.acts{padding-left:20px;margin:8px 0 0}ol.acts li{margin:8px 0}
       <h3>What users say</h3>
       <div id="quotes"></div>
       <h3 style="margin-top:18px">Key observation</h3>
-      <p class="obs">Technical glitches around portfolio tracking and SIP payment failures drive most friction. Evidence of fee confusion is small: two reviews.</p>
+      <p class="obs">Technical glitches during SIP auto-payments and delayed portfolio balance updates represent recurring user pain points. Evidence regarding SIP failure fee confusion is small, with only two reviews mentioning penalty charges.</p>
     </div>
   </div>
   <div class="card glass" style="margin-top:22px">
@@ -144,7 +144,7 @@ ul.bul{margin:10px 0 0;padding-left:20px}ul.bul li{margin:9px 0}
       <span class="tag">What reviewers said</span>
       <p class="q">"300 per mf was charged back to me"</p>
       <p style="color:var(--mute);margin:0">After two SIPs failed for low balance. Another user had ₹500 cut after an SIP auto-pay, though they had balance. Some reviewers knew it wasn't the app.</p>
-      <p style="margin:14px 0 0"><span class="tag ok">Found in run 1, 2 and 3</span></p>
+      <p style="margin:14px 0 0"><span class="tag ok">Found in all 4 approved runs</span></p>
     </div>
     <div class="card glass">
       <h3>SIP auto-pay failure: what it is</h3>
@@ -164,7 +164,7 @@ ul.bul{margin:10px 0 0;padding-left:20px}ul.bul li{margin:9px 0}
       <div class="src">Demo setup: the bot replies only while the project laptop is running.</div>
     </div>
     <div class="myth glass">
-      <span class="tag ok">First line of the guide</span>
+      <span class="tag ok">First message in the guide</span>
       <p class="q">"The app did not take this money."</p>
       <p style="color:var(--mute);margin:0 0 16px">The charge comes from the bank. The guide explains why, and how to avoid it next time.</p>
       <a href="SIP-Bounce-Charge-Explainer.pdf" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:#0068d6;color:#fff;font-weight:600;text-decoration:none">Open the PDF</a>
@@ -219,17 +219,17 @@ footer{padding:30px 18px 120px;color:var(--mute);font-size:14px}
 {
 const weeks=[["21 Sep",14],["28 Sep",17],["5 Oct",17],["12 Oct",16],["19 Oct",8],["26 Oct",18],["2 Nov",9],["9 Nov",19],["16 Nov",13],["23 Nov",10],["30 Nov",12],["7 Dec",14]];
 const flow=[["Reviews","Google Sheet, 167 rows"],["Prep","number + weekly counts"],["Gemini","themes, quotes, fee",1],["Check","quotes word-for-word"],["Gemini","pulse + explainer",1],["Check","≤250 words, ≤6 bullets"],["Approval","human Approve / Reject",2],["Google Doc","entry appended"],["Gmail","draft, not sent"],["Run Log","event recorded"]];
-const themes=[["Missing features and portfolio tools",23],["Portfolio tracking and calculation discrepancies",18],["SIP execution and payment errors",14,1]];
-const quotes=[["I requested a withdrawal 3 weeks ago, and while the app status says \"Transaction Successful,\" the funds were never credited to my bank account.","1★ · Google Play"],["It shows STP in mutual funds is not available for SoA funds and must be converted to demat.","1★ · Google Play"],["I raised a serious discrepancy in my mutual fund holdings between Groww and CAMS/MF Central.","1★ · App Store"]];
-const acts=["Develop requested features such as custom sub-portfolios, step-up SIPs, and market cap breakdowns.","Fix technical glitches causing NAV update delays, unit allocation lags, and mandate execution failures.","Provide clear alerts to help users verify bank mandate status and available balances prior to debit dates."];
-const bul=["Mutual fund companies do not charge a penalty for a missed SIP payment, and existing investments stay untouched.","Banks may charge a bounce or return fee when an auto-debit fails, with each bank setting its own specific charge.","For daily, weekly, fortnightly, or monthly SIPs, up to 3 consecutive failures are allowed before the SIP can be ceased, while quarterly or bi-monthly SIPs usually allow 2, and a successful debit in between resets the count.","Before the SIP date, check the bank balance and ensure that the NACH or UPI AutoPay mandate is active and covers the amount.","If funds were available and the debit still failed, ask the bank why, and check the SIP and mandate status with the AMC or platform.","A missed instalment can be invested manually, whereas a ceased SIP requires a fresh registration or mandate."];
-const log=[["67","draft_created","Approve","230"],["73","rejected","Reject","238"],["75","draft_created","Approve","225"]];
-const stab=[["1 (17 Dec)","SIP execution and mandate bugs","SIP failure penalty"],["2 (17 Dec)","Feature requests for mutual funds","SIP failure penalty"],["3 (20 Dec)","Missing features and portfolio tools","SIP autopay failure penalty"]];
+const themes=[["Feature Requests and Enhancements", 25], ["Portfolio Tracking and Demat Discrepancies", 21], ["SIP Autopay and Execution Issues", 20, 1]];
+const quotes=[["I requested a withdrawal 3 weeks ago, and while the app status says \"Transaction Successful,\" the funds were never credited to my bank account.", "1★ · Google Play"], ["I raised a serious discrepancy in my mutual fund holdings between Groww and CAMS/MF Central.", "1★ · App Store"], ["Groww team, there is a critical bug while trying to skip sip on iPhone device.", "3★ · App Store"]];
+const acts=["Clarify in the app interface that auto-debit failure fees are charged by banks rather than the investment platform.", "Develop requested feature enhancements, including step-up SIPs, custom sub-portfolios, and improved portfolio analytics.", "Resolve technical errors causing delayed NAV updates, inaccurate portfolio balances, and SIP autopay execution delays."];
+const bul=["Mutual fund companies do not charge a penalty for a missed SIP payment, and existing investments stay untouched.", "Banks may charge a bounce or return fee when an auto-debit fails, and each bank sets its own charge.", "Up to 3 consecutive failures are allowed before daily, weekly, fortnightly, or monthly SIPs can be ceased (usually 2 for quarterly or bi-monthly), though a successful debit in between resets the count.", "Before the SIP date, check that the bank balance is sufficient and that the NACH or UPI AutoPay mandate is active and covers the amount.", "If funds were available and the debit still failed, ask the bank why, and check the SIP and mandate status with the mutual fund company or platform.", "A missed instalment can be invested manually, whereas a ceased SIP requires a fresh registration or mandate."];
+const log=[["67","draft_created","Approve","230"],["73","rejected","Reject","238"],["75","draft_created","Approve","225"],["80","draft_created","Approve","234"]];
+const stab=[["1 (17 Dec)","SIP execution and mandate bugs","SIP failure penalty"],["2 (17 Dec)","Feature requests for mutual funds","SIP failure penalty"],["3 (20 Dec)","Missing features and portfolio tools","SIP autopay failure penalty"],["4 (23 Dec)","Feature requests and enhancements","SIP failure penalty"]];
 const guards=[["No invented quotes","Each quote must appear word-for-word in its review"],["No inflated themes","Theme sizes are recounted from review numbers in code"],["No invented fee rules","Explainer may use only 7 facts verified on AMC pages"],["No AI-written links","The workflow adds the 2 approved URLs itself"],["No action without approval","Docs and Gmail run only after Approve"],["Resilient to load","Gemini auto-retries 3 times, 5 s apart"]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 $("flow").innerHTML=flow.map(([b,s,k])=>`<div class="node glass${k===1?" ai":k===2?" gate":""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
-$("themes").innerHTML=themes.map(([n,v,h])=>`<div class="bar${h?" hot":""}"><div class="l"><span>${esc(n)}</span><strong>${v}</strong></div><div class="t"><div class="f" style="width:${v/23*100}%"></div></div></div>`).join("")+`<p style="color:var(--mute);font-size:13px;margin:8px 0 0">Reviews per theme, final run. The fee issue sits in the pink theme.</p>`;
+$("themes").innerHTML=themes.map(([n,v,h])=>`<div class="bar${h?" hot":""}"><div class="l"><span>${esc(n)}</span><strong>${v}</strong></div><div class="t"><div class="f" style="width:${v/25*100}%"></div></div></div>`).join("")+`<p style="color:var(--mute);font-size:13px;margin:8px 0 0">Reviews per theme, final run. The fee issue sits in the pink theme.</p>`;
 $("quotes").innerHTML=quotes.map(([q,m])=>`<blockquote>"${esc(q)}"<small>${esc(m)}</small></blockquote>`).join("");
 $("acts").innerHTML=acts.map(a=>`<li>${esc(a)}</li>`).join("");
 $("bul").innerHTML=bul.map(a=>`<li>${esc(a)}</li>`).join("");
