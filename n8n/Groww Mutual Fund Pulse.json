@@ -483,6 +483,48 @@
           "name": "Google Sheets account"
         }
       }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "b6a4c1de-1f0e-4a55-9c1b-7d2f6e0a9a11",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        -240
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $json.message.chat.id }}",
+        "file": "https://groww-mutual-fund-pulse.vercel.app/SIP-Bounce-Charge-Explainer.pdf",
+        "additionalFields": {}
+      },
+      "id": "e2d97b3f-58c6-4d0c-8a3e-0f4b1c7d5e22",
+      "name": "Send a document",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -240
+      ],
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
     }
   ],
   "connections": {
@@ -659,6 +701,17 @@
         [
           {
             "node": "Write Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a document",
             "type": "main",
             "index": 0
           }

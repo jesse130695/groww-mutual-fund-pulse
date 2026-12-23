@@ -41,6 +41,22 @@ Manual Trigger
 
 Every run writes events to a **Run Log** sheet: run_id, time, event, checks, approval decision and outcome.
 
+## Customer add-on: Telegram bot
+
+A second, separate line in the same workflow. The dashboard is for the product team; this part is for the customer.
+
+```
+Customer messages the Telegram bot
+ → Telegram Trigger
+ → Send a document: SIP bounce charge explainer (1-page PDF) to the same chat
+```
+
+- The PDF: https://groww-mutual-fund-pulse.vercel.app/SIP-Bounce-Charge-Explainer.pdf
+- It opens with the reassurance users need most: the app did not take the money; the charge comes from the bank.
+- No AI and no approval step here: every customer gets the same fixed PDF.
+- Tested 23 Dec 2026: message sent, PDF received in the same chat (`screenshots/6_telegram_bot_reply.jpg`).
+- **Limit:** n8n runs on a laptop behind a temporary Cloudflare tunnel, so the bot replies only while both are running. It sends the PDF for any message; it does not read the question.
+
 ## Data
 
 - Public reviews, Mon 21 Sep – Sun 13 Dec 2026 (12 full weeks).
@@ -69,6 +85,7 @@ The **Approval Form** node (n8n Wait node, "On Form Submitted"). The workflow pa
 5. Point the Sheets, Docs and Gmail nodes at your own sheet, doc and email (the Gmail node's To address is `you@example.com` in the export).
 6. Click **Execute workflow**, open the form link, choose **Approve**.
 7. Allow pop-ups for localhost:5678 so the form opens by itself.
+8. Optional, for the Telegram bot: create a bot with @BotFather and add its token as a Telegram credential; run `cloudflared tunnel --url http://localhost:5678`; start n8n with `WEBHOOK_URL` set to the tunnel link; then **Publish** the workflow.
 
 ## Safeguards
 
@@ -99,6 +116,7 @@ The **Approval Form** node (n8n Wait node, "On Form Submitted"). The workflow pa
 ## Future improvements
 
 - Send the approval link by email or Telegram instead of opening it in the browser.
+- Host n8n so the Telegram bot is always on, and match the reply to the question asked.
 - Schedule a weekly run with fresh reviews.
 - Run the theme step twice and keep only themes that appear both times.
 
@@ -113,8 +131,9 @@ The **Approval Form** node (n8n Wait node, "On Form Submitted"). The workflow pa
 | `docs/email_draft.txt` | The Gmail draft text |
 | `screenshots/` | Form, workflow run, Doc, Gmail draft, Run Log |
 | `docs/sources.md` | 4 sources |
+| `dashboard/SIP-Bounce-Charge-Explainer.pdf` | Customer PDF sent by the Telegram bot |
 | `docs/PRD.md` | Requirements and design |
 | `dashboard/index.html` | Results dashboard (iPhone-style glass UI) built from run #75 |
 | `data/` | Reviews CSV + sample |
 
-**Stack (₹0):** n8n (self-hosted) · Gemini 3.5 Flash (free tier) · Google Sheets, Docs, Gmail.
+**Stack (₹0):** n8n (self-hosted) · Gemini 3.5 Flash (free tier) · Google Sheets, Docs, Gmail · Telegram bot.
