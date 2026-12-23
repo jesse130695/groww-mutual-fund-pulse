@@ -12,7 +12,7 @@ NextLeap PM programme, Milestone 5. Independent student project, not affiliated 
 
 | Brief asks for | Where it is |
 |---|---|
-| Working prototype link or ≤3-min demo video | Live dashboard: https://groww-mutual-fund-pulse.vercel.app · 30 s demo: `demo/Groww Mutual Fund Pulse demo.mp4` |
+| Working prototype link or ≤3-min demo video | Live dashboard: https://groww-mutual-fund-pulse.vercel.app · 34 s demo: `demo/Groww Mutual Fund Pulse demo.mp4` |
 | Weekly product pulse (MD/PDF/Doc) | `docs/weekly_pulse.md` (234 words, limit 250) |
 | Notes/Doc snippet showing appended entry | `docs/doc_entry_snippet.txt` + `screenshots/3a_doc_entry_appended.jpg` |
 | Email draft screenshot/text | `screenshots/4_gmail_draft.jpg` + `docs/email_draft.txt` |
